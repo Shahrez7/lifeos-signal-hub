@@ -1,0 +1,100 @@
+name: Historical backfill (VPS)
+
+# Ingests up to 18 months of AI signals from arXiv, HN, and OpenAlex, then
+# scores, embeds, assigns entities, clusters, and builds cluster_history.
+#
+# Runtime: ~2 hours for a full 80-week run. The workflow exits once the
+# process is confirmed running — it continues on the VPS after SSH closes.
+# Monitor progress: ssh vps "tail -f ~/LifeOS/backfill.log"
+
+on:
+  workflow_dispatch:
+    inputs:
+      weeks:
+        description: 'Weeks of history to fetch (default: 80 ≈ 18 months)'
+        required: false
+        default: '80'
+      skip_score:
+        description: 'Skip LLM scoring (use if signals already scored)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: historical-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Launch historical backfill on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script_stop: false
+          command_timeout: 25m
+          script: |
+            cd ~/LifeOS
+            echo "=== [1/5] Update script ==="
+            git fetch origin main --quiet && echo "fetch OK" || echo "fetch failed (continuing)"
+            HASH_REMOTE=$(git show origin/main:scripts/historical_backfill.py 2>/dev/null | md5sum || echo "err")
+            HASH_LOCAL=$(md5sum scripts/historical_backfill.py 2>/dev/null || echo "none")
+            if [ "$HASH_REMOTE" != "$HASH_LOCAL" ]; then
+              git checkout origin/main -- scripts/historical_backfill.py && echo "script updated" || echo "checkout failed"
+            else
+              echo "script already up-to-date"
+            fi
+
+            echo "=== [2/5] Python deps ==="
+            if python3 -c "import asyncpg, httpx" 2>/dev/null; then
+              echo "deps already installed"
+            else
+              echo "installing..."
+              pip3 install asyncpg httpx --break-system-packages 2>/dev/null || pip3 install asyncpg httpx --user
+              python3 -c "import asyncpg, httpx" && echo "deps OK" || { echo "FATAL: cannot import asyncpg/httpx"; exit 1; }
+            fi
+
+            echo "=== [3/5] Stop previous backfill ==="
+            PIDFILE=$HOME/LifeOS/backfill.pid
+            if [ -f "$PIDFILE" ]; then
+              OLD_PID=$(cat "$PIDFILE")
+              if kill -0 "$OLD_PID" 2>/dev/null; then
+                kill "$OLD_PID" && echo "stopped PID=$OLD_PID" || true
+                sleep 2
+              else
+                echo "PID=$OLD_PID already gone"
+              fi
+              rm -f "$PIDFILE"
+            else
+              echo "no previous backfill"
+            fi
+
+            echo "=== [4/5] Launch ==="
+            FLAGS="--weeks ${{ github.event.inputs.weeks || '80' }}"
+            if [ "${{ github.event.inputs.skip_score }}" = "true" ]; then
+              FLAGS="$FLAGS --skip-score"
+            fi
+            echo "flags: $FLAGS"
+            LOG=$HOME/LifeOS/backfill.log
+            echo "=== Backfill started $(date -u) ===" >> "$LOG"
+            echo "  flags: $FLAGS" >> "$LOG"
+            nohup python3 scripts/historical_backfill.py $FLAGS >> "$LOG" 2>&1 </dev/null &
+            BPID=$!
+            disown $BPID
+            echo "$BPID" > "$PIDFILE"
+            echo "launched PID=$BPID log=$LOG"
+
+            echo "=== [5/5] Verify alive (30s) ==="
+            sleep 30
+            if kill -0 $BPID 2>/dev/null; then
+              echo "process is alive"
+              tail -30 "$LOG"
+            else
+              echo "PROCESS DIED — full log:"
+              cat "$LOG"
+              exit 1
+            fi

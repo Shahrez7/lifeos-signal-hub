@@ -1,0 +1,16 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+asyncpg==0.30.0
+qdrant-client==1.12.1
+meilisearch==0.31.4
+httpx==0.28.1
+numpy==1.26.4
+PyJWT==2.10.1
+markdown==3.7
+# Phase 4 — debate loop
+langgraph>=0.2,<0.4
+langchain-core>=0.3,<0.4
+crewai>=0.80,<2.0
+redis[asyncio]>=5.0
+# Phase 5 — trend prediction
+statsmodels==0.14.4

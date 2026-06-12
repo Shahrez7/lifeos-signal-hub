@@ -1,0 +1,50 @@
+router_settings:
+  routing_strategy: cost-based-routing
+
+model_list:
+  # Fast / cheap — entity extraction, duplicate detection, categorization
+  - model_name: fast-model
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+
+  # Content generation — newsletters, posts, articles
+  - model_name: generation-model
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+
+  # Quality / debate — scoring, adversarial review, synthesis
+  - model_name: quality-model
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+
+  # Embeddings (1536-dim; alias kept for existing env EMBEDDING_MODEL=text-embedding-004)
+  - model_name: text-embedding-004
+    litellm_params:
+      model: openai/text-embedding-3-small
+      api_key: os.environ/OPENAI_API_KEY
+
+  - model_name: text-embedding-3-small
+    litellm_params:
+      model: openai/text-embedding-3-small
+      api_key: os.environ/OPENAI_API_KEY
+
+  # Legacy aliases kept for backward compatibility
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+
+  - model_name: gpt-4o
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 120

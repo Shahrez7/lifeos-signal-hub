@@ -1,0 +1,203 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: lifeos
+      POSTGRES_PASSWORD: lifeos
+      POSTGRES_DB: lifeos
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifeos -d lifeos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  # Pin full patch: the `v1.43` tag can advance to e.g. v1.43.1 and reject older DB dirs on disk.
+  # To upgrade: https://www.meilisearch.com/docs/learn/update_and_migration/updating
+  # Dev reset (search index only): docker volume rm <project>_meilisearch_data
+  meilisearch:
+    image: getmeili/meilisearch:v1.43.0
+    environment:
+      - MEILI_MASTER_KEY=${MEILISEARCH_MASTER_KEY:-lifeos-meilisearch-dev}
+      - MEILI_NO_ANALYTICS=true
+    volumes:
+      - meilisearch_data:/meili_data
+    ports:
+      - "7700:7700"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:7700/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mjml-server:
+    image: adrianrudnik/mjml-server:latest
+    ports:
+      - "15500:15500"
+    restart: unless-stopped
+
+  synthesis-worker:
+    build:
+      context: ../services/synthesis-worker
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=postgresql://lifeos:lifeos@postgres:5432/lifeos
+      - AI_GATEWAY_URL=http://litellm:4000
+      - LITELLM_API_KEY=${LITELLM_API_KEY}
+      - QDRANT_URL=http://qdrant:6333
+      - QDRANT_COLLECTION=${QDRANT_COLLECTION:-signals}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-004}
+      - EMBEDDING_DIM=1536
+      - MEILISEARCH_URL=http://meilisearch:7700
+      - MEILISEARCH_MASTER_KEY=${MEILISEARCH_MASTER_KEY:-lifeos-meilisearch-dev}
+      - GENERATION_MODEL=${GENERATION_MODEL:-generation-model}
+      - MJML_SERVER_URL=http://mjml-server:15500
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - RESEND_FROM=${RESEND_FROM:-signals@yourdomain.com}
+      - OPERATOR_PERSONA=${OPERATOR_PERSONA:-founder}
+      - WEEKLY_SIGNALS_COUNT=${WEEKLY_SIGNALS_COUNT:-15}
+      - DEBATE_ENABLED=${DEBATE_ENABLED:-false}
+      - DEBATE_SCORE_THRESHOLD=${DEBATE_SCORE_THRESHOLD:-85}
+      - DEBATE_MAX_ROUNDS=${DEBATE_MAX_ROUNDS:-3}
+      - DEBATE_MODEL=${DEBATE_MODEL:-gpt-4o-mini}
+      - QUALITY_MODEL=${QUALITY_MODEL:-quality-model}
+      - CREWAI_MODEL=${CREWAI_MODEL:-fast-model}
+      - ADVERSARIAL_INTENSITY=${ADVERSARIAL_INTENSITY:-0.7}
+      - LANGGRAPH_REDIS_URL=redis://redis:6379/1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      litellm:
+        condition: service_started
+      meilisearch:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:latest
+    network_mode: host
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER:-admin}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD:-changeme}
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:-changeme32charencryptionkeyhere}
+      - WEBHOOK_URL=http://localhost:5678
+      - N8N_LOG_LEVEL=warn
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_WORKFLOW_PUBLISH_HISTORY_ENABLED=false
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY}
+      - APP_URL=${APP_URL:-http://localhost:8081}
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    environment:
+      - LITELLM_MASTER_KEY=${LITELLM_API_KEY:-sk-lifeos-internal}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--host", "0.0.0.0"]
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys; r=urllib.request.urlopen('http://localhost:4000/health/liveliness'); sys.exit(0 if b'alive' in r.read() else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  temporal:
+    image: temporalio/auto-setup:1.25.0
+    user: "0"
+    environment:
+      - DB=postgres12
+      - DB_PORT=5432
+      - POSTGRES_USER=lifeos
+      - POSTGRES_PWD=lifeos
+      - POSTGRES_SEEDS=postgres
+      - SERVICES=history,matching,frontend,worker
+    ports:
+      - "7233:7233"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "temporal --address $(hostname -i):7233 operator cluster health 2>&1 | grep -q SERVING"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  temporal-ui:
+    image: temporalio/ui:2.31.2
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+    ports:
+      - "8233:8080"
+    depends_on:
+      - temporal
+    restart: unless-stopped
+
+  temporal-worker:
+    build:
+      context: ../services/temporal-worker
+      dockerfile: Dockerfile
+    environment:
+      - TEMPORAL_HOST=temporal:7233
+      - TEMPORAL_NAMESPACE=lifeos
+      - TEMPORAL_TASK_QUEUE=lifeos-main
+      - DATABASE_URL=postgresql://lifeos:lifeos@postgres:5432/lifeos
+      - SYNTHESIS_WORKER_URL=http://synthesis-worker:8001
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY}
+      - APP_URL=${APP_URL:-http://host.docker.internal:3000}
+      - AUTONOMOUS_MODE=${AUTONOMOUS_MODE:-false}
+      - DEBATE_SCORE_THRESHOLD=${DEBATE_SCORE_THRESHOLD:-85}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      temporal:
+        condition: service_healthy
+      synthesis-worker:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
+  meilisearch_data:
+  n8n_data:

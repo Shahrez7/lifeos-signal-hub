@@ -1,0 +1,30 @@
+name: Hourly ingest (VPS)
+
+# Cron disabled — use n8n on VPS (scripts/setup-n8n-vps.sh). Manual run only:
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: hourly-ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run ingest on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script_stop: true
+          command_timeout: 20m
+          script: |
+            cd ~/LifeOS
+            for i in $(seq 1 20); do
+              if curl -fsS http://127.0.0.1:3002/ >/dev/null 2>&1; then break; fi
+              sleep 3
+            done
+            node scripts/run-ingest.mjs || exit 1

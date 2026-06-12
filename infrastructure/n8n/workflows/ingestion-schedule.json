@@ -1,0 +1,121 @@
+{
+  "id": "7f3e9a2b-1c4d-5e6f-8a9b-0c1d2e3f4a5b",
+  "name": "LifeOS — Scheduled Ingestion",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 1 }]
+        }
+      },
+      "id": "a1000001-0001-4001-8001-000000000001",
+      "name": "Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3002/api/internal/ingest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-internal-key", "value": "={{ $env.INTERNAL_API_KEY }}" }
+          ]
+        },
+        "options": { "timeout": 120000 }
+      },
+      "id": "a1000001-0001-4001-8001-000000000002",
+      "name": "Trigger Ingestion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8001/embed",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "content-type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": { "timeout": 300000 }
+      },
+      "id": "a1000001-0001-4001-8001-000000000003",
+      "name": "Trigger Embedding",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 420]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.totals.fresh }}",
+              "rightValue": 0,
+              "operator": { "type": "number", "operation": "gt" }
+            }
+          ]
+        }
+      },
+      "id": "a1000001-0001-4001-8001-000000000004",
+      "name": "New Signals?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3002/api/internal/score",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-internal-key", "value": "={{ $env.INTERNAL_API_KEY }}" },
+            { "name": "content-type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ limit: 20 }) }}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "a1000001-0001-4001-8001-000000000005",
+      "name": "Trigger Scoring",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 180]
+    }
+  ],
+  "connections": {
+    "Every Hour": {
+      "main": [[{ "node": "Trigger Ingestion", "type": "main", "index": 0 }]]
+    },
+    "Trigger Ingestion": {
+      "main": [
+        [
+          { "node": "New Signals?", "type": "main", "index": 0 },
+          { "node": "Trigger Embedding", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "New Signals?": {
+      "main": [
+        [{ "node": "Trigger Scoring", "type": "main", "index": 0 }],
+        []
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "staticData": null,
+  "tags": [{ "name": "lifeos" }]
+}

@@ -1,0 +1,65 @@
+name: Go live (purge demo + ingest)
+
+# Replaces "Seed client demo data" for production. Requires explicit confirmation.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type exactly PURGE_DEMO_DATA to run on VPS'
+        required: true
+      skip_ingest:
+        description: Only purge demo data, do not run ingest
+        type: boolean
+        default: false
+
+concurrency:
+  group: go-live-data
+  cancel-in-progress: false
+
+jobs:
+  rejected:
+    if: github.event.inputs.confirmation != 'PURGE_DEMO_DATA'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wrong confirmation
+        run: |
+          echo "Type exactly PURGE_DEMO_DATA in the confirmation field."
+          exit 1
+
+  go-live:
+    if: github.event.inputs.confirmation == 'PURGE_DEMO_DATA'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Purge demo and run ingest on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script_stop: true
+          command_timeout: 15m
+          script: |
+            cd ~/LifeOS
+            ENV_B=/tmp/lifeos-env.bak
+            WEB_B=/tmp/lifeos-web-env.bak
+            [ -f .env ] && cp .env "$ENV_B"
+            [ -f apps/web/.env.local ] && cp apps/web/.env.local "$WEB_B"
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+            [ -f "$ENV_B" ] && cp "$ENV_B" .env
+            [ -f "$WEB_B" ] && cp "$WEB_B" apps/web/.env.local
+            node scripts/purge-demo-data.mjs --confirm
+            if [ "${{ github.event.inputs.skip_ingest }}" != "true" ]; then
+              echo "Waiting for engine on 3002 after env restore..."
+              for i in $(seq 1 30); do
+                if curl -fsS http://127.0.0.1:3002/ >/dev/null 2>&1; then
+                  break
+                fi
+                sleep 2
+              done
+              sleep 3
+              node scripts/run-ingest.mjs
+            fi

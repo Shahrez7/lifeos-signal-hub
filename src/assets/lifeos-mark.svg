@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <clipPath id="outer-clip">
+      <circle cx="50.0" cy="50.0" r="47.9"/>
+    </clipPath>
+  </defs>
+  <circle cx="50.0" cy="50.0" r="46.0" fill="none" stroke="#00B8A9" stroke-width="3.8"/>
+  <circle cx="96.0000" cy="50.0000" r="46.0" fill="none" stroke="#00B8A9" stroke-width="2.6" clip-path="url(#outer-clip)"/>
+  <circle cx="73.0000" cy="89.8372" r="46.0" fill="none" stroke="#00B8A9" stroke-width="2.6" clip-path="url(#outer-clip)"/>
+  <circle cx="27.0000" cy="89.8372" r="46.0" fill="none" stroke="#00B8A9" stroke-width="2.6" clip-path="url(#outer-clip)"/>
+  <circle cx="4.0000" cy="50.0000" r="46.0" fill="none" stroke="#00B8A9" stroke-width="2.6" clip-path="url(#outer-clip)"/>
+  <circle cx="27.0000" cy="10.1628" r="46.0" fill="none" stroke="#00B8A9" stroke-width="2.6" clip-path="url(#outer-clip)"/>
+  <circle cx="73.0000" cy="10.1628" r="46.0" fill="none" stroke="#00B8A9" stroke-width="2.6" clip-path="url(#outer-clip)"/>
+  <circle cx="50.0" cy="50.0" r="5.5" fill="none" stroke="#00B8A9" stroke-width="2.6"/>
+</svg>

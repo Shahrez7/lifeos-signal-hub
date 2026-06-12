@@ -1,0 +1,45 @@
+{
+  "name": "LifeOS — Weekly Analysis",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "0 3 * * 1" }]
+        }
+      },
+      "id": "cron-weekly",
+      "name": "Monday at 03:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8001/analyze",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "content-type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "body": "={{ JSON.stringify({ limit: 50 }) }}",
+        "options": { "timeout": 600000 }
+      },
+      "id": "trigger-analyze",
+      "name": "Run Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    }
+  ],
+  "connections": {
+    "Monday at 03:00": {
+      "main": [[{ "node": "Run Analysis", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "staticData": null,
+  "tags": [{ "name": "lifeos" }]
+}

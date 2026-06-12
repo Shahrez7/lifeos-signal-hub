@@ -1,0 +1,121 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{ title }}</mj-title>
+    <mj-preview>{{ preview }}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="'Courier New', Courier, monospace" />
+      <mj-body background-color="#0a0a0a" />
+      <mj-text color="#e0e0e0" font-size="14px" line-height="1.7" />
+      <mj-section background-color="#0a0a0a" />
+    </mj-attributes>
+    <mj-style>
+      .header-label { color: #00ff9f; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; }
+      .section-label { color: #00ff9f; font-size: 10px; letter-spacing: 0.15em; border-bottom: 1px solid #1a1a1a; padding-bottom: 8px; margin-bottom: 16px; }
+      .signal-item { border-left: 2px solid #1a1a1a; padding-left: 12px; margin-bottom: 12px; }
+      .score-badge { display: inline-block; background: #0a2a0a; border: 1px solid #00ff9f40; color: #00ff9f; padding: 1px 6px; font-size: 10px; }
+      a { color: #00bfff; text-decoration: none; }
+    </mj-style>
+  </mj-head>
+  <mj-body>
+
+    <!-- Header -->
+    <mj-section padding="32px 24px 16px">
+      <mj-column>
+        <mj-text css-class="header-label">// XARCHIV_SIGNAL_BRIEF</mj-text>
+        <mj-text font-size="28px" color="#ffffff" font-weight="bold" padding-top="8px">{{ title }}</mj-text>
+        <mj-text font-size="11px" color="#666" padding-top="4px">{{ week_iso }} · {{ signal_count }} signals · Generated {{ generated_at }}</mj-text>
+        <mj-divider border-color="#1a1a1a" border-width="1px" padding-top="16px" />
+      </mj-column>
+    </mj-section>
+
+    <!-- Frontier Signals -->
+    <mj-section padding="16px 24px">
+      <mj-column>
+        <mj-text css-class="section-label">01 // FRONTIER_SIGNALS</mj-text>
+        <mj-text>{{ frontier_signals }}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="0 24px"><mj-column><mj-divider border-color="#1a1a1a" /></mj-column></mj-section>
+
+    <!-- Infrastructure Shifts -->
+    <mj-section padding="16px 24px">
+      <mj-column>
+        <mj-text css-class="section-label">02 // INFRASTRUCTURE_SHIFTS</mj-text>
+        <mj-text>{{ infrastructure_shifts }}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="0 24px"><mj-column><mj-divider border-color="#1a1a1a" /></mj-column></mj-section>
+
+    <!-- OSS Radar -->
+    <mj-section padding="16px 24px">
+      <mj-column>
+        <mj-text css-class="section-label">03 // OSS_RADAR</mj-text>
+        <mj-text>{{ oss_radar }}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="0 24px"><mj-column><mj-divider border-color="#1a1a1a" /></mj-column></mj-section>
+
+    <!-- Agent Ecosystem -->
+    <mj-section padding="16px 24px">
+      <mj-column>
+        <mj-text css-class="section-label">04 // AGENT_ECOSYSTEM</mj-text>
+        <mj-text>{{ agent_ecosystem }}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="0 24px"><mj-column><mj-divider border-color="#1a1a1a" /></mj-column></mj-section>
+
+    <!-- Enterprise Moves -->
+    <mj-section padding="16px 24px">
+      <mj-column>
+        <mj-text css-class="section-label">05 // ENTERPRISE_MOVES</mj-text>
+        <mj-text>{{ enterprise_moves }}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="0 24px"><mj-column><mj-divider border-color="#1a1a1a" /></mj-column></mj-section>
+
+    <!-- Founder Opportunities -->
+    <mj-section padding="16px 24px">
+      <mj-column>
+        <mj-text css-class="section-label">06 // FOUNDER_OPS</mj-text>
+        <mj-text>{{ founder_ops }}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="0 24px"><mj-column><mj-divider border-color="#1a1a1a" /></mj-column></mj-section>
+
+    <!-- Thesis Update -->
+    <mj-section padding="16px 24px">
+      <mj-column>
+        <mj-text css-class="section-label">07 // THESIS_UPDATE</mj-text>
+        <mj-text>{{ thesis_update }}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <!-- Top Signals Table -->
+    <mj-section padding="16px 24px">
+      <mj-column>
+        <mj-divider border-color="#1a1a1a" />
+        <mj-text css-class="section-label" padding-top="16px">THIS WEEK'S TOP SIGNALS</mj-text>
+        <mj-text font-size="12px" color="#888">{{ top_signals_html }}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <!-- Footer -->
+    <mj-section padding="24px" background-color="#050505">
+      <mj-column>
+        <mj-divider border-color="#1a1a1a" />
+        <mj-text font-size="10px" color="#444" padding-top="16px">
+          XArchiv · AI Infrastructure Intelligence<br/>
+          You are receiving this because you subscribed to the signal brief.<br/>
+          <a href="{{ unsubscribe_url }}">Unsubscribe</a>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+  </mj-body>
+</mjml>

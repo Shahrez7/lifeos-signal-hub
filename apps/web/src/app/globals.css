@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+/* LiftOS Premium — Linear / Stripe / Vercel operational aesthetic */
+@theme {
+  --color-background: #f4f7fb;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-border: #e7ecf3;
+  --color-border-strong: #dde5ef;
+  --color-muted: #eef2f7;
+  --color-muted-foreground: #64748b;
+  --color-primary: #0f172a;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #2563eb;
+  --color-accent-foreground: #ffffff;
+  --color-accent-muted: #eff6ff;
+  --color-ai: #8b5cf6;
+  --color-ai-muted: #f5f3ff;
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+  --color-secondary: #f4f7fb;
+  --color-sidebar: #ffffff;
+  --color-success: #10b981;
+  --color-success-muted: #ecfdf5;
+  --color-warning: #f59e0b;
+  --color-warning-muted: #fffbeb;
+  --color-orange: #f59e0b;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-btn: 12px;
+  --radius-xl: 20px;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", monospace;
+
+  --shadow-card: 0 10px 30px rgba(15, 23, 42, 0.06);
+  --shadow-card-hover: 0 16px 40px rgba(15, 23, 42, 0.1);
+  --shadow-float: 0 25px 60px rgba(15, 23, 42, 0.12);
+  --shadow-btn: 0 4px 14px rgba(15, 23, 42, 0.2);
+  --shadow-btn-hover: 0 8px 24px rgba(15, 23, 42, 0.28);
+  --shadow-glow-blue: 0 0 0 1px rgba(37, 99, 235, 0.2), 0 20px 50px rgba(37, 99, 235, 0.15);
+  --shadow-glow-pro: 0 0 0 1px rgba(37, 99, 235, 0.35), 0 25px 60px rgba(37, 99, 235, 0.2);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: var(--color-background);
+  min-height: 100dvh;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 3px;
+}
+
+.blur-locked {
+  filter: blur(5px);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Premium utilities */
+.gradient-icon {
+  background: linear-gradient(135deg, #2563eb, #8b5cf6);
+}
+
+.section-alt {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%);
+}
+
+.section-muted {
+  background: var(--color-muted);
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.card-lift {
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+.card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--color-border-strong);
+}
+
+@keyframes skeleton {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.skeleton {
+  animation: skeleton 1.5s ease-in-out infinite;
+  background: linear-gradient(90deg, var(--color-muted) 25%, var(--color-border) 50%, var(--color-muted) 75%);
+  background-size: 200% 100%;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 400ms ease-out forwards;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.pulse-live {
+  animation: pulse-dot 2s ease-in-out infinite;
+}

@@ -1,0 +1,51 @@
+name: Create demo account
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: Demo account email
+        required: true
+        default: testuser@gmail.com
+      password:
+        description: Demo account password
+        required: true
+        default: testuser123
+      name:
+        description: Display name
+        required: true
+        default: Demo Client
+
+concurrency:
+  group: create-demo-account
+  cancel-in-progress: false
+
+jobs:
+  create-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create demo account on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script_stop: true
+          command_timeout: 5m
+          script: |
+            cd ~/LifeOS
+            ENV_B=/tmp/lifeos-env.bak
+            WEB_B=/tmp/lifeos-web-env.bak
+            [ -f .env ] && cp .env "$ENV_B"
+            [ -f apps/web/.env.local ] && cp apps/web/.env.local "$WEB_B"
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+            [ -f "$ENV_B" ] && cp "$ENV_B" .env
+            [ -f "$WEB_B" ] && cp "$WEB_B" apps/web/.env.local
+            export WEB_URL=https://lifeoscore.ai
+            export DEMO_EMAIL="${{ github.event.inputs.email }}"
+            export DEMO_PASSWORD="${{ github.event.inputs.password }}"
+            export DEMO_NAME="${{ github.event.inputs.name }}"
+            node scripts/create-demo-account.mjs

@@ -1,0 +1,44 @@
+{
+  "name": "Weekly Signal Selection",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "0 8 * * 0" }]
+        }
+      },
+      "name": "Every Sunday 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300],
+      "id": "a1b2c3d4-0001-0001-0001-000000000001"
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:8001/select",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameter": [{ "name": "Content-Type", "value": "application/json" }]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "body": "{}",
+        "options": { "timeout": 60000 }
+      },
+      "name": "POST /select",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300],
+      "id": "a1b2c3d4-0001-0001-0001-000000000002"
+    }
+  ],
+  "connections": {
+    "Every Sunday 08:00": {
+      "main": [[{ "node": "POST /select", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": true,
+  "settings": { "executionOrder": "v1" },
+  "tags": []
+}
